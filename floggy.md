@@ -655,8 +655,8 @@ Executar exatamente nesta sequência:
 6. ✅ Configurar `ServeStaticModule` (com correção do wildcard, ver seção 3 abaixo)
 7. ✅ Criar `apps/dashboard` (scaffold Vite+React+TS padrão; movido de `apps/server/dashboard` pra ser workspace irmão — ver seção 4)
 8. ✅ Configurar o Vite para gerar build em `public/` (validado end-to-end: `/` serve o dashboard, `/health` e `/api*` continuam roteando pro Nest, `/apidocs` não é mais bloqueado incorretamente, e o server não quebra se `public/` não existir)
-9. 🔲 Estruturar `packages/sdk`
-10. 🔲 Inserir o código base fornecido
+9. ✅ Estruturar `packages/sdk` (`@repo/sdk`, `package.json`/`tsconfig.json` no mesmo padrão de `packages/shared`)
+10. ✅ Inserir o código base fornecido (`src/index.ts` com `FlagClient`, `src/types.ts` com `SdkConfig`/`FlagRule` — tipos citados no plano mas não definidos, criados agora)
 11. 🔲 Criar o módulo `flags` — ⚠️ depende da decisão **Targeting por Grupos** (ver abaixo)
 12. 🔲 Implementar integração Redis — ⚠️ depende da decisão **Targeting por Grupos** (ver abaixo)
 13. 🔲 Implementar endpoints — ⚠️ depende da decisão **Autenticação do Dashboard / SECRET_KEY** (ver abaixo)
