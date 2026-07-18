@@ -1,0 +1,31 @@
+{
+  "private": true,
+  "name": "fullstack-repo",
+  "version": "1.0.0",
+  "packageManager": "npm@11.6.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "type:check": "turbo run type:check",
+    "format": "turbo run format",
+    "format:check": "turbo run format:check",
+    "db:migrate": "turbo run db:migrate",
+    "db:deploy": "turbo run db:deploy",
+    "db:generate": "turbo run db:generate",
+    "db:seed": "turbo run db:seed",
+    "test:backend": "turbo run test:backend",
+    "test:unit": "turbo run test:unit",
+    "ci:local": "turbo run build && turbo run type:check && turbo run lint && turbo run format:check && turbo run test:unit",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "turbo": "latest"
+  }
+}

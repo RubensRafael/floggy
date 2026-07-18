@@ -1,0 +1,45 @@
+FROM node:22-alpine AS base
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+# Install all dependencies (needs full workspace context)
+FROM base AS deps
+COPY package*.json turbo.json ./
+COPY apps/api/package*.json ./apps/api/
+COPY packages/database/package*.json ./packages/database/
+COPY packages/database/prisma ./packages/database/prisma
+COPY packages/shared/package*.json ./packages/shared/
+RUN npm ci
+
+# Build
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Re-establish workspace symlinks broken by COPY
+RUN rm -rf node_modules/@repo/database node_modules/@repo/shared && \
+    ln -s ../../packages/database node_modules/@repo/database && \
+    ln -s ../../packages/shared node_modules/@repo/shared
+
+# Turbo builds db:generate → @repo/database → @repo/shared → api in order.
+RUN npx turbo run build --filter=api --no-cache
+
+# Production image
+FROM node:22-alpine AS runner
+WORKDIR /app
+
+COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+# Workspace packages — dist + generated client resolved via node_modules symlinks
+COPY --from=builder /app/packages/database/dist ./packages/database/dist
+COPY --from=builder /app/packages/database/generated ./packages/database/generated
+COPY --from=builder /app/packages/database/package.json ./packages/database/package.json
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json
+# Prisma migration files (for `migrate deploy` if run from the container)
+COPY --from=builder /app/packages/database/prisma ./packages/database/prisma
+COPY --from=builder /app/packages/database/prisma.config.ts ./packages/database/prisma.config.ts
+
+EXPOSE 3001
+
+CMD ["node", "dist/src/main"]
