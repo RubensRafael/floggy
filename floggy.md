@@ -665,3 +665,24 @@ Executar exatamente nesta sequência:
 16. 🔲 Avaliar e consolidar as decisões de arquitetura pendentes (já cobertas nos passos acima — este item vira só uma checagem final)
 
 > Obs.: já removemos também `packages/database` (Prisma/Postgres) e os DTOs órfãos de `packages/shared`, indo além do que o Passo 0 original previa — decisão tomada em conversa, registrada aqui para histórico.
+
+---
+
+# 📦 Publicação do SDK no NPM
+
+**Status: 🔲 Pendente — decidir quando o SDK estiver funcionalmente pronto (pós-Passo 14)**
+
+O nome atual (`@repo/sdk`) é só a convenção interna do monorepo — o Turbo/npm workspaces resolvem pacotes locais pelo **caminho da pasta** (`packages/*` no `workspaces` da raiz), não pelo `"name"` do `package.json`. O nome só importa (1) pra usar `--workspace=<nome>` e (2) se outro workspace do monorepo dependesse dele internamente — hoje nada depende (`server`/`dashboard` não importam o SDK), então renomear pra algo publicável (ex: `floggy-sdk` ou `@usuario/floggy-sdk`) é trivial, sem quebrar o build local.
+
+Antes de publicar de fato, falta:
+- Escolher o nome público (checar disponibilidade/escopo no npm)
+- Adicionar `"files": ["dist"]` no `package.json` do SDK, pra não publicar `src/`/`tsconfig.json` junto
+- Versionamento real (sai do `0.0.0`) e um jeito de publicar (manual via `npm publish` ou workflow automatizado)
+
+---
+
+# 🧪 Testes (ideia registrada, não decidida)
+
+**Status: 🔲 Pendente — avaliar depois que o SDK e os endpoints do server estiverem prontos**
+
+Ideia levantada: testes unitários dentro do próprio `packages/sdk` (`FlagClient`, `calculateHash`, etc.), e possivelmente testes e2e num pacote/app separado (cobrindo SDK + server + Redis juntos). Ainda não decidido onde exatamente o e2e mora nem a estrutura — só registrando a intenção pra não esquecer.
