@@ -5,6 +5,10 @@
       "dependsOn": ["^build"],
       "outputs": ["./dist/**"]
     },
+    "dashboard#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["../server/public/**"]
+    },
     "type:check": {
       "dependsOn": ["^type:check", "build"]
     },
