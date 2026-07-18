@@ -17,6 +17,8 @@ Self-hosted Feature Flags system: a unified **NestJS** server (API + dashboard) 
 ```
 apps/
   server/              # NestJS server: API + dashboard (port 3001)
+    public/            # dashboard build output, served at "/" (gitignored, generated)
+  dashboard/           # React + Vite SPA, builds into apps/server/public
 packages/
   shared/              # Zod schemas + shared helpers, @repo/shared
 .github/workflows/    # ci.yml, deploy.yml (VPS), promote.yml
@@ -29,6 +31,7 @@ docker-compose.vps.yml # production containers (server + redis + nginx)
 
 - **No direct `process.env`** in the server — use `appEnv` from `src/config/env.ts` (validated at boot by `check-env`).
 - Configs are **standalone per workspace** (no shared config packages), matching the reference project's convention.
+- `apps/dashboard` is a normal npm workspace (matched by the `apps/*` glob, same as `apps/server`) — it just happens to build its output into `apps/server/public` via a relative `outDir` in `vite.config.ts`, since that's what the server's `ServeStaticModule` reads. It was originally nested at `apps/server/dashboard`, which triggered an npm bug where nested workspaces get recorded in the lockfile but never actually installed to `node_modules`; moving it to a sibling of `apps/server` fixed that for free.
 
 ## Quick start
 
@@ -36,8 +39,11 @@ docker-compose.vps.yml # production containers (server + redis + nginx)
 npm install
 docker compose up -d                 # Redis
 cp apps/server/.env.example apps/server/.env
-npm run dev                          # server in watch mode
+npm run build --workspace=dashboard  # produces apps/server/public/
+npm run dev                          # server + dashboard in watch mode
 ```
+
+The server serves whatever is in `apps/server/public/` at `/` — if that folder doesn't exist yet (fresh clone, dashboard not built), `/` just 404s; `/health` and other API routes are unaffected.
 
 ## Scripts
 

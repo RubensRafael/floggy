@@ -8,6 +8,9 @@ dist/
 .turbo/
 *.tsbuildinfo
 
+# dashboard build output served by the NestJS server
+apps/server/public/
+
 # env
 .env
 .env.*
