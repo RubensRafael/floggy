@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+
+# Auto-fix what can be auto-fixed, then enforce typecheck. Anything that
+# can't be auto-fixed (or any TS error) blocks the push so it doesn't go
+# remote half-broken. Bypass with `git push --no-verify` if you really need.
+npm run format:check && npm run lint && npm run type:check
