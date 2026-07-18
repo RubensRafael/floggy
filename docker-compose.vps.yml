@@ -25,9 +25,9 @@ services:
       - app-network
 
   # ── Production ─────────────────────────────────────────────────────────────
-  api:
-    image: ghcr.io/${REPO}/api:prod
-    container_name: api
+  server:
+    image: ghcr.io/${REPO}/server:prod
+    container_name: server
     restart: unless-stopped
     env_file:
       - .env
@@ -48,9 +48,9 @@ services:
       - app-network
 
   # ── Staging ────────────────────────────────────────────────────────────────
-  api-staging:
-    image: ghcr.io/${REPO}/api:staging
-    container_name: api-staging
+  server-staging:
+    image: ghcr.io/${REPO}/server:staging
+    container_name: server-staging
     restart: unless-stopped
     env_file:
       - .env.staging

@@ -8,13 +8,6 @@ dist/
 .turbo/
 *.tsbuildinfo
 
-# prisma generated client
-packages/database/generated/
-
-# cloudflare / wrangler
-.wrangler/
-.dev.vars
-
 # env
 .env
 .env.*
