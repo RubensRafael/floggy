@@ -519,7 +519,7 @@ Durante o desenvolvimento avaliar as seguintes decisões.
 
 | Decisão | Resolver no passo | Status |
 |---|---|---|
-| Targeting por Grupos (A/B/C) | 11-12 (módulo `flags` + integração Redis) | 🔲 Pendente |
+| Targeting por Grupos (A/B/C) | 11-12 (módulo `flags` + integração Redis) | ✅ Resolvido (Opção B) |
 | Coleta de Métricas (batch vs. imediato) | 14 (sincronização do SDK) | 🔲 Pendente |
 | Autenticação do Dashboard (sessão/JWT/senha mestre) | 13 e 15 (endpoints + Dashboard) | 🔲 Pendente |
 
@@ -527,7 +527,19 @@ Durante o desenvolvimento avaliar as seguintes decisões.
 
 # Targeting por Grupos
 
-**Status: 🔲 Pendente — resolver antes do Passo 11 (módulo `flags`)**
+**Status: ✅ Resolvido — Opção B, com uma variação**
+
+Decisão final: **Opção B**, mas sem o formato de `context` do snippet original do plano. Em vez de embutir `groups` dentro de um terceiro parâmetro genérico de `isEnabled`, o SDK ganhou um método dedicado `isGroupEnabled(flagName, match)`, com `match` sendo um union discriminado (`{ group: string } | { anyOf: string[] } | { allOf: string[] }`) — ver `packages/sdk/src/types.ts` e `src/index.ts`.
+
+Consequência importante: a estrutura de "Grupos Dinâmicos" da seção 2 (Redis Set, `SADD`/`SISMEMBER`, chave `applicationId:group:nome`) **não é usada**. A membership de grupo não vive no nosso Redis — quem sabe se um usuário pertence a um grupo é a aplicação cliente (ela já tem essa informação no próprio domínio dela). O nosso servidor só guarda, na própria flag, **quais nomes de grupo ela exige** — um array em `value` quando `type: 'group'`:
+
+```json
+{ "type": "group", "value": ["vip", "beta-tester"], "enabled": true }
+```
+
+Isso simplificou o Passo 12: nenhum Set de membership, nenhum endpoint de gerenciamento de membros — só o Hash de flags já existente (seção 2), guardando esse novo `type` como mais uma variante.
+
+> Motivo da escolha: Opção A (baixar todos os grupos) tem os mesmos problemas de tráfego/memória que já descartavam a ideia; Opção C (consultar o servidor via `SISMEMBER`) quebra o princípio de avaliação 100% local do SDK. A Opção B mantém o SDK "burro" e sem rede, e evita duplicar uma fonte de verdade que quase sempre já existe na aplicação cliente (banco de assinaturas, papéis, etc.).
 
 ## Opção A
 
@@ -657,8 +669,8 @@ Executar exatamente nesta sequência:
 8. ✅ Configurar o Vite para gerar build em `public/` (validado end-to-end: `/` serve o dashboard, `/health` e `/api*` continuam roteando pro Nest, `/apidocs` não é mais bloqueado incorretamente, e o server não quebra se `public/` não existir)
 9. ✅ Estruturar `packages/sdk` (`@repo/sdk`, `package.json`/`tsconfig.json` no mesmo padrão de `packages/shared`)
 10. ✅ Inserir o código base fornecido (`src/index.ts` com `FlagClient`, `src/types.ts` com `SdkConfig`/`FlagRule` — tipos citados no plano mas não definidos, criados agora)
-11. 🔲 Criar o módulo `flags` — ⚠️ depende da decisão **Targeting por Grupos** (ver abaixo)
-12. 🔲 Implementar integração Redis — ⚠️ depende da decisão **Targeting por Grupos** (ver abaixo)
+11. ✅ Criar o módulo `flags` (`FlagsModule`/`FlagsService`, sem controller ainda — endpoints entram no Passo 13)
+12. ✅ Implementar integração Redis (`RedisService.hSet`/`hGetAll` + `FlagsService.getFlags`/`setFlag`, Hash `applicationId:flags` — ver decisão de Targeting por Grupos abaixo, que mudou o escopo original)
 13. 🔲 Implementar endpoints — ⚠️ depende da decisão **Autenticação do Dashboard / SECRET_KEY** (ver abaixo)
 14. 🔲 Implementar sincronização do SDK — ⚠️ depende da decisão **Coleta de Métricas** (ver abaixo)
 15. 🔲 Implementar Dashboard — ⚠️ depende da decisão **Autenticação do Dashboard** (ver abaixo)

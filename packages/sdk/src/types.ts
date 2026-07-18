@@ -6,7 +6,9 @@ export interface SdkConfig {
 }
 
 export interface FlagRule {
-  type: 'boolean' | 'percentage';
-  value: boolean | number;
+  type: 'boolean' | 'percentage' | 'group';
+  value: boolean | number | string[];
   enabled: boolean;
 }
+
+export type GroupMatch = { group: string } | { anyOf: string[] } | { allOf: string[] };

@@ -1,4 +1,4 @@
-import { SdkConfig, FlagRule } from './types';
+import { SdkConfig, FlagRule, GroupMatch } from './types';
 
 export class FlagClient {
   private config: SdkConfig;
@@ -44,9 +44,9 @@ export class FlagClient {
   }
 
   isEnabled(flagName: string, subjectId?: string): boolean {
-    const rule = this.flagsStore.get(flagName);
+    const rule = this.getEnabledRule(flagName);
 
-    if (!rule || !rule.enabled) return false;
+    if (!rule) return false;
 
     if (rule.type === 'boolean') return !!rule.value;
 
@@ -58,6 +58,25 @@ export class FlagClient {
     }
 
     return false;
+  }
+
+  isGroupEnabled(flagName: string, match: GroupMatch): boolean {
+    const rule = this.getEnabledRule(flagName);
+
+    if (!rule || rule.type !== 'group') return false;
+
+    const targetGroups = rule.value as string[];
+
+    if ('group' in match) return targetGroups.includes(match.group);
+    if ('anyOf' in match) return match.anyOf.some((g) => targetGroups.includes(g));
+
+    return match.allOf.every((g) => targetGroups.includes(g));
+  }
+
+  private getEnabledRule(flagName: string): FlagRule | undefined {
+    const rule = this.flagsStore.get(flagName);
+
+    return rule?.enabled ? rule : undefined;
   }
 
   // Deterministic bucket 0-99 per (subjectId, flagName). A good hash spreads
@@ -77,4 +96,4 @@ export class FlagClient {
   }
 }
 
-export type { SdkConfig, FlagRule };
+export type { SdkConfig, FlagRule, GroupMatch };

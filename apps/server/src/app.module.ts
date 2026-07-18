@@ -4,10 +4,12 @@ import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RedisModule } from './modules/redis/redis.module';
+import { FlagsModule } from './modules/flags/flags.module';
 
 @Module({
   imports: [
     RedisModule,
+    FlagsModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
       // path-to-regexp v8 (used by Express 5 / Nest 11) requires a named

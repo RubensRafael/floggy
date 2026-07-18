@@ -5,7 +5,8 @@ import { REDIS_CLIENT } from './redis.constants';
 /**
  * Thin, generic wrapper over the node-redis client. Keys are plain strings and
  * value types are chosen per call site — no app-specific key union baked in.
- * Use `set`/`get` for strings and `setObject`/`getObject<T>` for JSON values.
+ * Use `set`/`get` for strings, `setObject`/`getObject<T>` for JSON values,
+ * and `hSet`/`hGetAll` for hash keys (e.g. one hash per applicationId).
  */
 @Injectable()
 export class RedisService {
@@ -50,5 +51,13 @@ export class RedisService {
 
   async exists(key: string): Promise<boolean> {
     return Boolean(await this.client.exists(key));
+  }
+
+  hSet(key: string, field: string, value: string): Promise<number> {
+    return this.client.hSet(key, field, value);
+  }
+
+  hGetAll(key: string): Promise<Record<string, string>> {
+    return this.client.hGetAll(key);
   }
 }
