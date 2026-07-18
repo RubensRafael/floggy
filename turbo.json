@@ -2,8 +2,8 @@
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
     "build": {
-      "dependsOn": ["db:generate", "^build"],
-      "outputs": [".next/**", "!.next/cache/**", "./dist/**"]
+      "dependsOn": ["^build"],
+      "outputs": ["./dist/**"]
     },
     "type:check": {
       "dependsOn": ["^type:check", "build"]
@@ -22,7 +22,7 @@
       "dependsOn": ["^format"]
     },
     "test:backend": {
-      "dependsOn": ["^build", "db:generate"],
+      "dependsOn": ["^build"],
       "cache": false
     },
     "test:unit": {
@@ -30,21 +30,7 @@
       "cache": false
     },
     "dev": {
-      "with": ["@repo/database#db:generate", "dev"],
       "persistent": true,
-      "cache": false
-    },
-    "db:generate": {
-      "cache": false
-    },
-    "db:migrate": {
-      "cache": false,
-      "persistent": true
-    },
-    "db:deploy": {
-      "cache": false
-    },
-    "db:seed": {
       "cache": false
     }
   }

@@ -1,12 +1,12 @@
-name: Deploy API to VPS
+name: Deploy Server to VPS
 
 on:
   push:
     branches: [main, production]
     paths:
-      - "apps/api/**"
+      - "apps/server/**"
       - "packages/**"
-      - "Dockerfile.api"
+      - "Dockerfile.server"
       - "docker-compose.vps.yml"
       - "nginx/**"
       - ".github/workflows/deploy.yml"
@@ -57,9 +57,9 @@ jobs:
             echo "::error::vars.ENV_STAGING is not set in the staging GitHub environment"
             exit 1
           fi
-          echo "$ENV_STAGING" > apps/api/.env
-          npm ci --workspace=apps/api --include-workspace-root
-          npm run check-env --workspace apps/api
+          echo "$ENV_STAGING" > apps/server/.env
+          npm ci --workspace=apps/server --include-workspace-root
+          npm run check-env --workspace apps/server
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -71,25 +71,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push api (staging)
+      - name: Build and push server (staging)
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile.api
+          file: ./Dockerfile.server
           push: true
-          tags: ghcr.io/${{ env.REPO_LC }}/api:staging
+          tags: ghcr.io/${{ env.REPO_LC }}/server:staging
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Install dependencies for migrations
-        run: npm ci --workspace=@repo/database --include-workspace-root
-
-      - name: Run database migrations (staging)
-        env:
-          ENV_STAGING: ${{ vars.ENV_STAGING }}
-        run: |
-          export $(echo "$ENV_STAGING" | grep -v '^#' | xargs)
-          cd packages/database && npx prisma migrate deploy
 
       - name: Deploy staging container
         uses: appleboy/ssh-action@v1.0.3
@@ -110,8 +100,8 @@ jobs:
             echo "$ENV_STAGING" > .env.staging
             touch .env
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull api-staging
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate api-staging nginx
+            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull server-staging
+            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate server-staging nginx
             docker image prune -f
         env:
           ENV_STAGING: ${{ vars.ENV_STAGING }}
@@ -144,9 +134,9 @@ jobs:
             echo "::error::vars.ENV_PRODUCTION is not set in the production GitHub environment"
             exit 1
           fi
-          echo "$ENV_PRODUCTION" > apps/api/.env
-          npm ci --workspace=apps/api --include-workspace-root
-          npm run check-env --workspace apps/api
+          echo "$ENV_PRODUCTION" > apps/server/.env
+          npm ci --workspace=apps/server --include-workspace-root
+          npm run check-env --workspace apps/server
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -158,25 +148,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push api (production)
+      - name: Build and push server (production)
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile.api
+          file: ./Dockerfile.server
           push: true
-          tags: ghcr.io/${{ env.REPO_LC }}/api:prod
+          tags: ghcr.io/${{ env.REPO_LC }}/server:prod
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Install dependencies for migrations
-        run: npm ci --workspace=@repo/database --include-workspace-root
-
-      - name: Run database migrations (production)
-        env:
-          ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}
-        run: |
-          export $(echo "$ENV_PRODUCTION" | grep -v '^#' | xargs)
-          cd packages/database && npx prisma migrate deploy
 
       - name: Deploy production container
         uses: appleboy/ssh-action@v1.0.3
@@ -196,8 +176,8 @@ jobs:
             mkdir -p nginx certbot/conf certbot/www
             echo "$ENV_PRODUCTION" > .env
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull api
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate api nginx
+            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull server
+            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate server nginx
             docker image prune -f
         env:
           ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}

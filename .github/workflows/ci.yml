@@ -31,10 +31,7 @@ jobs:
             ${{ runner.os }}-turbo-
 
       - name: Copy environment files
-        run: |
-          cp apps/api/.env.example apps/api/.env
-          cp apps/web/.env.example apps/web/.env
-          cp packages/database/.env.example packages/database/.env
+        run: cp apps/server/.env.example apps/server/.env
 
       - name: Start Docker Compose
         run: docker compose up -d
@@ -47,16 +44,6 @@ jobs:
 
       - name: Install dependencies
         run: npm install
-
-      - name: Wait for Postgres
-        run: |
-          until docker compose exec -T postgres pg_isready -U root; do
-            echo "Waiting for PostgreSQL..."
-            sleep 2
-          done
-
-      - name: Apply migrations
-        run: npm run db:deploy
 
       - name: CI checks (build, type-check, lint, format, unit)
         run: npm run ci:local
