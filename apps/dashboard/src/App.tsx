@@ -4,12 +4,14 @@ import { LoginPage } from './pages/LoginPage';
 import { ApplicationsListPage } from './pages/ApplicationsListPage';
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { DocsPage } from './pages/DocsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/docs" element={<DocsPage />} />
       <Route element={<DashboardLayout />}>
         <Route path="/" element={<ApplicationsListPage />} />
         <Route
