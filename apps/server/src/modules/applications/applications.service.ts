@@ -4,6 +4,7 @@ import {
   ApplicationResponseDto,
   ApplicationSummaryResponseDto,
 } from '@repo/shared';
+import { flagsRedisKey } from '../../common/redis-keys';
 import { RedisService } from '../redis/redis.service';
 
 const APPLICATIONS_KEY = 'applications:secrets';
@@ -25,14 +26,10 @@ export class ApplicationsService {
     const applicationIds = await this.redis.hKeys(APPLICATIONS_KEY);
     return Promise.all(
       applicationIds.map(async (applicationId) => {
-        const flagCount = await this.redis.hLen(this.flagsKey(applicationId));
+        const flagCount = await this.redis.hLen(flagsRedisKey(applicationId));
         return new ApplicationSummaryResponseDto({ applicationId, flagCount });
       }),
     );
-  }
-
-  private flagsKey(applicationId: string): string {
-    return `${applicationId}:flags`;
   }
 
   async validateSecret(
