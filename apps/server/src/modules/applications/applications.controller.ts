@@ -1,6 +1,9 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
-import type { ApplicationResponseDto } from '@repo/shared';
+import type {
+  ApplicationResponseDto,
+  ApplicationSummaryResponseDto,
+} from '@repo/shared';
 import { DashboardAuthGuard } from '../auth/dashboard-auth.guard';
 import { ApplicationsService } from './applications.service';
 
@@ -12,6 +15,11 @@ const CreateApplicationSchema = z.object({
 @UseGuards(DashboardAuthGuard)
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
+
+  @Get()
+  list(): Promise<ApplicationSummaryResponseDto[]> {
+    return this.applicationsService.listApplications();
+  }
 
   @Post()
   create(@Body() body: unknown): Promise<ApplicationResponseDto> {
