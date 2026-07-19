@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'crypto';
 import { Injectable } from '@nestjs/common';
+import { ApplicationResponseDto } from '@repo/shared';
 import { RedisService } from '../redis/redis.service';
 
 const APPLICATIONS_KEY = 'applications:secrets';
@@ -9,10 +10,12 @@ export class ApplicationsService {
   constructor(private readonly redis: RedisService) {}
 
   // Upsert: calling this again for an existing applicationId rotates its secret.
-  async createApplication(applicationId: string): Promise<string> {
+  async createApplication(
+    applicationId: string,
+  ): Promise<ApplicationResponseDto> {
     const secretKey = randomBytes(32).toString('hex');
     await this.redis.hSet(APPLICATIONS_KEY, applicationId, secretKey);
-    return secretKey;
+    return new ApplicationResponseDto({ applicationId, secretKey });
   }
 
   async validateSecret(

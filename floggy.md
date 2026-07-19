@@ -702,11 +702,18 @@ O plano original citava só "validar `SECRET_KEY`" no endpoint de sync, sem deta
 
 - `flags/flag-rule.sdk.schema.ts` — `FlagRuleSchema` (Zod) + `FlagRule` (`z.infer`). O nome carrega `sdk` porque esse é o tipo que o `FlagClient` avalia localmente (`isEnabled`/`isGroupEnabled`) — quem mais usa isso é o SDK.
 - `flags/set-flag.schema.ts` — `SetFlagSchema` + `SetFlagInput`, o payload de `POST /flags`. Fica num arquivo separado do `flag-rule.sdk.schema.ts` porque o consumo é diferente: o **server** usa o schema pra validar o body (`SetFlagSchema.parse(body)`), enquanto um eventual **frontend** (Dashboard) só precisaria do tipo `SetFlagInput` pra tipar o formulário de criação/edição de flag, sem precisar rodar a validação de novo.
+- `applications/application-response.dto.ts` — `ApplicationResponseDto`, resposta de `POST /applications`.
 
 Consumo por pacote:
 
 - **`packages/sdk`** só importa `FlagRule` via `import type` — como é um import só-de-tipo, ele desaparece do JS compilado (só sobrevive no `.d.ts`), então o Zod nunca entra no bundle do SDK, mesmo o pacote inteiro dependendo de `@repo/shared`.
 - **`apps/server`** importa tanto os *schemas* (pra validar requests, ex: `SetFlagSchema.parse(body)`) quanto os *tipos* (pra tipar retornos, ex: `Promise<Record<string, FlagRule>>`).
+
+## Padrão de Response DTO (pesquisado no histórico do template original)
+
+O commit inicial (`cfa0c23`, antes da reestruturação pro projeto de flags) tinha um padrão estabelecido em `packages/shared/dtos/response/*.dto.ts`: uma **classe** por entidade de resposta, com um construtor que recebe o dado bruto (ex: um model do Prisma) e monta só os campos que devem ir pro cliente, normalizando tipos (ex: `Date` → `string` via `.toISOString()`). O service instancia a classe (`return new NoteResponseDto(note)`); o controller só repassa o retorno do service, sem montar objeto solto. O frontend antigo (`apps/web`) importava essas classes só como *tipo* (`import type`), pra tipar a resposta que o `fetch` recebia — nunca instanciava no client.
+
+Replicamos esse padrão no `ApplicationsService`: `createApplication` monta e devolve `new ApplicationResponseDto({ applicationId, secretKey })`; `ApplicationsController.create` só faz `return this.applicationsService.createApplication(applicationId)`. Não aplicamos o mesmo padrão em `GET /flags/sync` (`Record<string, FlagRule>`) nem nos endpoints que só respondem `{ ok: true }` (`POST /flags`, `/auth/login`, `/auth/logout`) — nenhum dos dois tem uma transformação real de "modelo bruto → forma de resposta" acontecendo (`FlagRule` já É a forma final, e `{ ok: true }` não carrega dado nenhum pra normalizar), então virar classe ali seria só burocracia sem função, na linha do padrão original (que também nunca envolveu acks simples como `remove()` numa DTO).
 
 ---
 
