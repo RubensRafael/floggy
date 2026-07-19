@@ -64,4 +64,12 @@ export class RedisService {
   hGet(key: string, field: string): Promise<string | null> {
     return this.client.hGet(key, field);
   }
+
+  hKeys(key: string): Promise<string[]> {
+    return this.client.hKeys(key);
+  }
+
+  hLen(key: string): Promise<number> {
+    return this.client.hLen(key);
+  }
 }

@@ -5,6 +5,7 @@ import {
   Headers,
   HttpStatus,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { SetFlagSchema, type FlagRule } from '@repo/shared';
@@ -24,6 +25,17 @@ export class FlagsController {
   ): Promise<Record<string, FlagRule>> {
     if (!applicationId) {
       throw SimpleErr('Missing application id', HttpStatus.UNAUTHORIZED);
+    }
+    return this.flagsService.getFlags(applicationId);
+  }
+
+  @Get()
+  @UseGuards(DashboardAuthGuard)
+  list(
+    @Query('applicationId') applicationId?: string,
+  ): Promise<Record<string, FlagRule>> {
+    if (!applicationId) {
+      throw SimpleErr('Missing application id', HttpStatus.BAD_REQUEST);
     }
     return this.flagsService.getFlags(applicationId);
   }
