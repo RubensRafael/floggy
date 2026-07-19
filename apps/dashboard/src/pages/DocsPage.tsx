@@ -88,15 +88,6 @@ export function DocsPage() {
           >
             {dark ? 'Dark' : 'Light'}
           </button>
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden text-sm font-semibold sm:inline"
-            style={{ color: theme.muted }}
-          >
-            GitHub ↗
-          </a>
           <Link
             to="/login"
             className="rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap"
