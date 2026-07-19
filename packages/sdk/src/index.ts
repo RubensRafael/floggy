@@ -6,7 +6,7 @@ export class FlagClient {
   private intervalId: NodeJS.Timeout | null = null;
 
   constructor(config: SdkConfig) {
-    this.config = { refreshIntervalMs: 15000, ...config };
+    this.config = { refreshIntervalMs: 60000, ...config };
   }
 
   async init(): Promise<void> {
