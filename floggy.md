@@ -558,7 +558,9 @@ Design importado do Claude Design (projeto "Floggy design system e painel", arqu
 
 **Correção de copy:** o popover "How it works" do tipo `group` no design original descrevia o targeting por grupo como baseado num "identificador único" do SDK, igual o `percentage` — isso está incorreto. O SDK (`FlagClient.isGroupEnabled(flagName, match)`) não calcula nada a partir de um identificador: quem chama o SDK é quem informa explicitamente a qual grupo(s) o usuário pertence via `match` (`{ group }` / `{ anyOf }` / `{ allOf }`), sem hash nem subjectId envolvido (diferente do `percentage`, que de fato usa `hash(subjectId:flagName)`). O copy em inglês foi reescrito pra refletir isso corretamente.
 
-**Commits:** feitos em 3 partes com o prefixo "Dashboard UI:" — endpoints de listagem no backend, setup do frontend (Tailwind + data layer + componentes de design system), e as páginas finais (Login, Applications, detalhe de Application com flags, Settings, 404).
+**Página de docs do SDK (`/docs`):** o projeto do Claude Design também tinha um segundo arquivo (`Floggy-Docs.dc.html`) com uma página de documentação standalone (fora do shell logado, TOC fixo à direita com scroll-spy, toggle claro/escuro). Implementada com conteúdo real (não lorem ipsum) baseado no código atual do SDK — inclusive corrigindo outro erro do mockup original: o `GroupMatch` do design tinha o formato `{ subjectId, groups }`, que não existe no código; o tipo real é a union `{ group } | { anyOf } | { allOf }` (`packages/sdk/src/types.ts`). O nome público do pacote npm ainda não foi decidido, então os exemplos usam `@repo/sdk` com uma nota explícita de que é um placeholder.
+
+**Commits:** feitos com o prefixo "Dashboard UI:" — endpoints de listagem no backend, setup do frontend (Tailwind + data layer + componentes de design system), páginas principais (Login, Applications, detalhe de Application com flags, Settings, 404), e por fim a página de docs.
 
 ---
 
