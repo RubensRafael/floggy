@@ -571,7 +571,7 @@ Durante o desenvolvimento avaliar as seguintes decisões.
 | Decisão | Resolver no passo | Status |
 |---|---|---|
 | Targeting por Grupos (A/B/C) | 11-12 (módulo `flags` + integração Redis) | ✅ Resolvido (Opção B) |
-| Coleta de Métricas (batch vs. imediato) | 14 (sincronização do SDK) | 🔲 Pendente |
+| Coleta de Métricas (batch vs. imediato) | 14 (sincronização do SDK) | ✅ Resolvido (batch, a cada 30s) |
 | Autenticação do Dashboard (sessão/JWT/senha mestre) | 13 e 15 (endpoints + Dashboard) | ✅ Resolvido (senha mestre) |
 | Gestão do `SECRET_KEY` (global vs. por `applicationId`) — decisão nova, não estava no plano original | 13 (endpoints) | ✅ Resolvido (por `applicationId`) |
 
@@ -654,11 +654,13 @@ Desvantagem:
 
 # Coleta de Métricas
 
-**Status: 🔲 Pendente — resolver no Passo 14 (sincronização do SDK)**
+**Status: ✅ Resolvido — Opção 1 (batch)**
 
-Avaliar como o SDK enviará métricas.
+Decisão final: o SDK acumula os eventos de avaliação (`{ flagName, resultado }`) em memória e envia tudo de uma vez a cada 30 segundos, em vez de um `fetch` por avaliação.
 
-## Opção 1
+> Motivo da escolha: `isEnabled`/`isGroupEnabled` são hot path (podem ser chamados centenas/milhares de vezes por segundo num app com tráfego real) — gerar uma requisição HTTP por avaliação sobrecarregaria rapidamente o próprio server self-hosted. Batch a cada 30s reduz drasticamente o volume de requisições e a carga no Redis, ao custo de um atraso irrelevante pro caso de uso (é estatística pra visualizar depois, não uma feature de tempo real). É o mesmo padrão usado por SDKs de analytics/flags equivalentes (LaunchDarkly, PostHog, etc.).
+
+## Opção 1 — escolhida
 
 Batch
 
@@ -667,7 +669,7 @@ Batch
 
 ---
 
-## Opção 2
+## Opção 2 — descartada
 
 Background imediato
 
