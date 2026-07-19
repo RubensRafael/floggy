@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { FlagRule } from '@repo/sdk';
+import type { FlagRule } from '@repo/shared';
 import { RedisService } from '../redis/redis.service';
 
 @Injectable()

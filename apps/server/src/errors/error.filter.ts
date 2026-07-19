@@ -51,9 +51,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
         statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
         details: [
-          appEnv.NODE_ENV === 'development'
-            ? exception.message
-            : 'Internal server error',
+          appEnv.isDevelopment ? exception.message : 'Internal server error',
         ],
         fields: {},
       });
