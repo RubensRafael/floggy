@@ -166,7 +166,7 @@ const enabled = client.isEnabled('new-checkout', userId);`}
   serverUrl: string;
   secretKey: string;
   applicationId: string;
-  refreshIntervalMs?: number; // defaults to 15000 (15s)
+  refreshIntervalMs?: number; // defaults to 60000 (1 minute)
 }`}
             />
           </Section>
