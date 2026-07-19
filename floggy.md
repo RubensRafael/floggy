@@ -498,7 +498,7 @@ Projeto SPA utilizando:
 - TypeScript
 - Vite
 
-**Status: ✅ Implementado** (scaffold via `npm create vite@latest -- --template react-ts`, UI ainda é o boilerplate padrão — decisões de UI ficam para depois)
+**Status: ✅ Implementado** (scaffold via `npm create vite@latest -- --template react-ts`; UI real implementada no Passo 15 — ver seção "UI do Dashboard" abaixo)
 
 > 📁 **Localização:** o plano original previa `apps/server/dashboard` (aninhado dentro do servidor). Movemos para `apps/dashboard` (irmão de `apps/server`, workspace npm normal via glob `apps/*`) — ver nota na "Estrutura Final do Repositório" acima. O build continua indo pra `apps/server/public`, então em runtime nada muda: o Nest serve exatamente o mesmo jeito.
 
@@ -536,6 +536,29 @@ export default defineConfig({
 > - `turbo.json` precisou de um override `"dashboard#build"` com `"outputs": ["../server/public/**"]`, já que o output cai fora da pasta do próprio pacote — sem isso o turbo avisa "no output files found" e nunca cacheia o build.
 > - O scaffold do Vite não segue o `.prettierrc` do repo (aspas duplas por padrão) — rodei `npm run format --workspace=dashboard` uma vez pra alinhar.
 > - `apps/server/tsconfig.json` também precisou de `"rootDir": "./src"` explícito — ao remover os testes de auth/notes no Passo 0, sobrou só `src/` como fonte, e o `tsc` sem `rootDir` fixo mudou o layout de saída de `dist/src/main.js` para `dist/main.js`, quebrando `start:prod` e o `CMD` do `Dockerfile.server` (ambos corrigidos para `dist/main`). Isso não tem relação com o dashboard, mas foi descoberto durante essa validação.
+
+---
+
+## UI do Dashboard (Passo 15)
+
+Design importado do Claude Design (projeto "Floggy design system e painel", arquivo `Floggy.dc.html`) via MCP `claude_design`/`DesignSync` — tema escuro, mascote sapo, verde como cor de marca. Todo o copy da UI é em inglês (só este arquivo `floggy.md` e o histórico de commits seguem em português/inglês conforme a convenção do projeto).
+
+**Stack de UI:**
+- Tailwind CSS v4 (`@tailwindcss/vite`), tokens de tema (cores, radius, fonte) definidos globalmente via `@theme` em `src/index.css` — sem light mode, o tema é fixo (dark) igual ao design importado.
+- `react-router-dom` para as rotas (`/login`, `/`, `/applications/:applicationId`, `/settings`, `*` → 404).
+- Mascote sapo (`FrogMascot.tsx`) reimplementado em React/SVG a partir da lógica do componente `FrogMascot.dc.html` do design (variante "A", expressões neutral/confused/happy/sad).
+
+**Padrão de data-fetching:** revivido do `apps/web` do template original (commit `cfa0c23`, removido no Passo 0) — mesma estrutura `data/services/*.api.ts` + `data/helpers/responseHandler.ts` (envelope `{ data, errors, status }`, parsing do erro `{ statusCode, details, fields }` do `AllExceptionsFilter`) + hooks `use-query`/`use-mutation`. Adaptado pro contexto de SPA (sem `"use server"`/`next/headers`): a sessão é um cookie `httpOnly` que o browser já envia sozinho em requests same-origin (via proxy do Vite em dev, mesma origem do Nest em produção), então não existe lógica de cookie no client — cada página que depende de auth apenas verifica `res.status === 401` e redireciona pra `/login`, igual o `apps/web` antigo fazia.
+
+**Endpoints novos, não previstos no plano original nem no Passo 13** — necessários pra a UI listar dados que antes só existiam via SDK (`secretKey`) ou individualmente:
+- `GET /api/v1/applications` (`DashboardAuthGuard`) — lista todas as applications com contagem de flags. Implementado com `RedisService.hKeys`/`hLen` novos.
+- `GET /api/v1/flags?applicationId=` (`DashboardAuthGuard`) — reaproveita `FlagsService.getFlags` (mesmo método já usado pelo `/flags/sync` do SDK), só troca o guard.
+
+**Descoberta durante a implementação:** o `@nestjs/serve-static` já resolve o fallback de SPA (deep-link) nativamente — qualquer rota GET que não bate em nenhum arquivo estático nem em `/api/*` cai automaticamente pro `index.html` (usa `connect-history-api-fallback` por baixo dos panos). Não foi preciso adicionar nenhuma rota catch-all no `AppController`; validado via curl (`/applications/qualquer-coisa` → 200 + `index.html`, `/api/v1/rota-que-nao-existe` → 404 JSON).
+
+**Correção de copy:** o popover "How it works" do tipo `group` no design original descrevia o targeting por grupo como baseado num "identificador único" do SDK, igual o `percentage` — isso está incorreto. O SDK (`FlagClient.isGroupEnabled(flagName, match)`) não calcula nada a partir de um identificador: quem chama o SDK é quem informa explicitamente a qual grupo(s) o usuário pertence via `match` (`{ group }` / `{ anyOf }` / `{ allOf }`), sem hash nem subjectId envolvido (diferente do `percentage`, que de fato usa `hash(subjectId:flagName)`). O copy em inglês foi reescrito pra refletir isso corretamente.
+
+**Commits:** feitos em 3 partes com o prefixo "Dashboard UI:" — endpoints de listagem no backend, setup do frontend (Tailwind + data layer + componentes de design system), e as páginas finais (Login, Applications, detalhe de Application com flags, Settings, 404).
 
 ---
 
@@ -735,7 +758,7 @@ Executar exatamente nesta sequência:
 12. ✅ Implementar integração Redis (`RedisService.hSet`/`hGetAll` + `FlagsService.getFlags`/`setFlag`, Hash `applicationId:flags` — ver decisão de Targeting por Grupos abaixo, que mudou o escopo original)
 13. ✅ Implementar endpoints — `sync` (`SdkAuthGuard`) e `POST /flags` (`DashboardAuthGuard`), mais `AuthModule` (login/logout por senha mestre) e `ApplicationsModule` (secret por `applicationId`), novos módulos não previstos no plano original. `GET /flags/stats` adiado pro Passo 14 (ver seção "Endpoints Obrigatórios")
 14. 🔲 Implementar sincronização do SDK — ⚠️ depende da decisão **Coleta de Métricas** (ver abaixo)
-15. 🔲 Implementar Dashboard — ⚠️ depende da decisão **Autenticação do Dashboard** (ver abaixo)
+15. ✅ Implementar Dashboard — UI real (Login, Applications, detalhe da Application com flags, Settings, 404), Tailwind, data layer e `GET /applications`/`GET /flags` novos — ver seção "UI do Dashboard" acima
 16. 🔲 Avaliar e consolidar as decisões de arquitetura pendentes (já cobertas nos passos acima — este item vira só uma checagem final)
 
 > Obs.: já removemos também `packages/database` (Prisma/Postgres) e os DTOs órfãos de `packages/shared`, indo além do que o Passo 0 original previa — decisão tomada em conversa, registrada aqui para histórico.
