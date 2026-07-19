@@ -16,6 +16,10 @@
     "rootDir": "./src",
     "baseUrl": "./",
     "incremental": true,
+    // Keep the buildinfo inside outDir: nest-cli's deleteOutDir wipes dist/ on every
+    // rebuild, and if the buildinfo lived outside it tsc would trust its stale cache
+    // and skip re-emitting files into the now-empty dist/ ("0 errors" but no dist/main.js).
+    "tsBuildInfoFile": "./dist/.tsbuildinfo",
     "skipLibCheck": true,
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
