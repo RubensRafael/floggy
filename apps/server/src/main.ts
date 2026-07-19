@@ -5,7 +5,7 @@ import { appEnv } from './config/env';
 import { ZodErrorFilter, AllExceptionsFilter } from './errors/error.filter';
 
 async function bootstrap() {
-  if (appEnv.NODE_ENV === 'development') {
+  if (appEnv.isDevelopment) {
     console.log(`API running at http://localhost:${appEnv.PORT}`);
   }
   const app = await NestFactory.create(AppModule);

@@ -60,4 +60,8 @@ export class RedisService {
   hGetAll(key: string): Promise<Record<string, string>> {
     return this.client.hGetAll(key);
   }
+
+  hGet(key: string, field: string): Promise<string | null> {
+    return this.client.hGet(key, field);
+  }
 }

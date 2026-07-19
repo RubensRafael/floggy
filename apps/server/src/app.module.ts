@@ -4,11 +4,15 @@ import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RedisModule } from './modules/redis/redis.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { ApplicationsModule } from './modules/applications/applications.module';
 import { FlagsModule } from './modules/flags/flags.module';
 
 @Module({
   imports: [
     RedisModule,
+    AuthModule,
+    ApplicationsModule,
     FlagsModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),

@@ -427,24 +427,26 @@ export class AppModule {}
 
 ## Endpoints Obrigatórios
 
+**Status: ✅ Implementado** (`sync` e `POST /flags`; `/stats` adiado — ver nota abaixo)
+
 ### GET `/api/v1/flags/sync`
 
-Consumido pelo SDK.
+Consumido pelo SDK. Guard: `SdkAuthGuard` (ver seção "Gestão do SECRET_KEY" abaixo).
 
 Responsabilidades:
 
-- Validar `SECRET_KEY`
-- Guard personalizado
-- Retornar `HGETALL` do Redis
+- Validar `X-Application-Id` + `Authorization: Bearer <secretKey>`
+- Retornar `getFlags(applicationId)` (equivalente a um `HGETALL` já desserializado)
 
 ---
 
 ### POST `/api/v1/flags`
 
+Guard: `DashboardAuthGuard` (ver seção "Autenticação do Dashboard" abaixo). Body validado com `SetFlagSchema` (`{ applicationId, flagName, rule }`), definido em `@repo/shared` (`packages/shared/flags/set-flag.schema.ts`) — ver seção "Tipos e Schemas Compartilhados" abaixo.
+
 Responsabilidades:
 
-- Criar flag
-- Atualizar flag
+- Criar/atualizar flag (upsert — `HSET` não distingue os dois casos, então não há um endpoint separado de "criar" vs. "atualizar")
 
 Operação Redis:
 
@@ -456,11 +458,35 @@ HSET
 
 ### GET `/api/v1/flags/stats`
 
-Responsabilidades:
+**Status: 🔲 Adiado para o Passo 14** — depende da decisão de Coleta de Métricas (ainda pendente); implementar o endpoint agora só devolveria contadores vazios.
+
+Responsabilidades (quando implementado):
 
 - Agrupar métricas
 - Retornar contadores
 - Alimentar gráficos do Dashboard
+
+---
+
+### POST `/api/v1/applications`
+
+**Não estava no plano original** — endpoint novo, necessário pela decisão "Gestão do SECRET_KEY" (por `applicationId`, não um segredo global). Guard: `DashboardAuthGuard`.
+
+Responsabilidades:
+
+- Gerar um `secretKey` novo (32 bytes aleatórios, hex) para o `applicationId` informado
+- Salvar no Redis (Hash `applications:secrets`, campo = `applicationId`)
+- Retornar `{ applicationId, secretKey }` — chamar de novo para o mesmo `applicationId` **rotaciona** o secret (upsert)
+
+---
+
+### POST `/api/v1/auth/login` e `/api/v1/auth/logout`
+
+**Não estava no plano original** — necessário pela decisão "Autenticação do Dashboard". Sem guard (é o próprio login).
+
+- `login`: recebe `{ password }`, compara com `DASHBOARD_PASSWORD` (comparação em tempo constante via `crypto.timingSafeEqual`), gera um token `${expiresAt}.${assinatura HMAC-SHA256 com SESSION_SECRET}` e devolve num cookie `httpOnly` (`floggy_session`, 12h de validade)
+- `logout`: limpa o cookie
+- Não há sessão guardada no servidor (nem Redis, nem memória) — o próprio cookie é auto-verificável, então "logout" é só o client parar de mandar um cookie válido
 
 ---
 
@@ -521,7 +547,8 @@ Durante o desenvolvimento avaliar as seguintes decisões.
 |---|---|---|
 | Targeting por Grupos (A/B/C) | 11-12 (módulo `flags` + integração Redis) | ✅ Resolvido (Opção B) |
 | Coleta de Métricas (batch vs. imediato) | 14 (sincronização do SDK) | 🔲 Pendente |
-| Autenticação do Dashboard (sessão/JWT/senha mestre) | 13 e 15 (endpoints + Dashboard) | 🔲 Pendente |
+| Autenticação do Dashboard (sessão/JWT/senha mestre) | 13 e 15 (endpoints + Dashboard) | ✅ Resolvido (senha mestre) |
+| Gestão do `SECRET_KEY` (global vs. por `applicationId`) — decisão nova, não estava no plano original | 13 (endpoints) | ✅ Resolvido (por `applicationId`) |
 
 ---
 
@@ -625,9 +652,11 @@ Cada evento gera um `fetch` assíncrono isolado.
 
 # Autenticação do Dashboard
 
-**Status: 🔲 Pendente — resolver nos Passos 13 (guard dos endpoints) e 15 (Dashboard)**
+**Status: ✅ Resolvido — Opção 3 (senha mestre), com uma variação**
 
-Avaliar uma das abordagens.
+Decisão final: **Opção 3**, mas com uma forma de manter o "login" válido entre requests sem precisar de um store de sessão. `POST /api/v1/auth/login` compara a senha enviada com a env var `DASHBOARD_PASSWORD` (comparação em tempo constante) e, se bater, emite um token `${expiresAt}.${HMAC-SHA256(SESSION_SECRET, expiresAt)}` guardado num cookie `httpOnly` (`floggy_session`). O `DashboardAuthGuard` só recalcula o HMAC e confere a assinatura + validade — não há sessão guardada em lugar nenhum (nem Redis, nem memória), então isso continua sendo "sem estado no servidor" mesmo usando cookie. Ver `apps/server/src/modules/auth/`.
+
+> Motivo da escolha: senha mestre já era a recomendação do próprio plano original ("mais simples e alinhada com a proposta self-hosted"); a variação do cookie assinado resolve o único problema prático da Opção 3 pura (como o browser continua "logado" nos requests seguintes) sem herdar a complexidade de sessão+Redis (Opção 1) ou de JWT com refresh (Opção 2).
 
 ## Opção 1
 
@@ -655,6 +684,32 @@ Mais simples e alinhada com a proposta self-hosted.
 
 ---
 
+# Gestão do `SECRET_KEY`
+
+**Status: ✅ Resolvido — por `applicationId` (decisão nova, não estava no plano original)**
+
+O plano original citava só "validar `SECRET_KEY`" no endpoint de sync, sem detalhar se é um segredo único (env var global) ou um por aplicação. Optamos por **um secret por `applicationId`**: cada app que for usar o SDK tem seu próprio `secretKey`, gerado via `POST /api/v1/applications` (guardado por `DashboardAuthGuard`) e salvo no Redis (Hash `applications:secrets`, campo = `applicationId`). O `SdkAuthGuard` valida `X-Application-Id` + `Authorization: Bearer <secretKey>` contra esse Hash em `GET /flags/sync`. Ver `apps/server/src/modules/applications/`.
+
+> Motivo da escolha: um secret global não permite revogar/rotacionar o acesso de uma única app sem afetar todas as outras — e já isolamos flags por `applicationId:flags`, então isolar o secret da mesma forma é consistente com o resto do design. Chamar `POST /api/v1/applications` de novo para o mesmo `applicationId` rotaciona o secret (upsert simples, sem endpoint separado de "rotate").
+
+---
+
+# Tipos e Schemas Compartilhados (`@repo/shared`)
+
+**Status: ✅ Implementado** — reintroduz, para o SDK/server, a mesma ideia de DTOs que já existia no template original (removida no Passo 0 junto com Prisma) antes de qualquer coisa de flags existir.
+
+`packages/shared` é a fonte única de verdade pros formatos que atravessam o SDK, o server e (futuramente) o Dashboard — organizado por módulo, um sub-diretório por domínio:
+
+- `flags/flag-rule.sdk.schema.ts` — `FlagRuleSchema` (Zod) + `FlagRule` (`z.infer`). O nome carrega `sdk` porque esse é o tipo que o `FlagClient` avalia localmente (`isEnabled`/`isGroupEnabled`) — quem mais usa isso é o SDK.
+- `flags/set-flag.schema.ts` — `SetFlagSchema` + `SetFlagInput`, o payload de `POST /flags`. Fica num arquivo separado do `flag-rule.sdk.schema.ts` porque o consumo é diferente: o **server** usa o schema pra validar o body (`SetFlagSchema.parse(body)`), enquanto um eventual **frontend** (Dashboard) só precisaria do tipo `SetFlagInput` pra tipar o formulário de criação/edição de flag, sem precisar rodar a validação de novo.
+
+Consumo por pacote:
+
+- **`packages/sdk`** só importa `FlagRule` via `import type` — como é um import só-de-tipo, ele desaparece do JS compilado (só sobrevive no `.d.ts`), então o Zod nunca entra no bundle do SDK, mesmo o pacote inteiro dependendo de `@repo/shared`.
+- **`apps/server`** importa tanto os *schemas* (pra validar requests, ex: `SetFlagSchema.parse(body)`) quanto os *tipos* (pra tipar retornos, ex: `Promise<Record<string, FlagRule>>`).
+
+---
+
 # 🚀 Ordem de Inicialização
 
 Executar exatamente nesta sequência:
@@ -671,7 +726,7 @@ Executar exatamente nesta sequência:
 10. ✅ Inserir o código base fornecido (`src/index.ts` com `FlagClient`, `src/types.ts` com `SdkConfig`/`FlagRule` — tipos citados no plano mas não definidos, criados agora)
 11. ✅ Criar o módulo `flags` (`FlagsModule`/`FlagsService`, sem controller ainda — endpoints entram no Passo 13)
 12. ✅ Implementar integração Redis (`RedisService.hSet`/`hGetAll` + `FlagsService.getFlags`/`setFlag`, Hash `applicationId:flags` — ver decisão de Targeting por Grupos abaixo, que mudou o escopo original)
-13. 🔲 Implementar endpoints — ⚠️ depende da decisão **Autenticação do Dashboard / SECRET_KEY** (ver abaixo)
+13. ✅ Implementar endpoints — `sync` (`SdkAuthGuard`) e `POST /flags` (`DashboardAuthGuard`), mais `AuthModule` (login/logout por senha mestre) e `ApplicationsModule` (secret por `applicationId`), novos módulos não previstos no plano original. `GET /flags/stats` adiado pro Passo 14 (ver seção "Endpoints Obrigatórios")
 14. 🔲 Implementar sincronização do SDK — ⚠️ depende da decisão **Coleta de Métricas** (ver abaixo)
 15. 🔲 Implementar Dashboard — ⚠️ depende da decisão **Autenticação do Dashboard** (ver abaixo)
 16. 🔲 Avaliar e consolidar as decisões de arquitetura pendentes (já cobertas nos passos acima — este item vira só uma checagem final)
@@ -684,7 +739,7 @@ Executar exatamente nesta sequência:
 
 **Status: 🔲 Pendente — decidir quando o SDK estiver funcionalmente pronto (pós-Passo 14)**
 
-O nome atual (`@repo/sdk`) é só a convenção interna do monorepo — o Turbo/npm workspaces resolvem pacotes locais pelo **caminho da pasta** (`packages/*` no `workspaces` da raiz), não pelo `"name"` do `package.json`. O nome só importa (1) pra usar `--workspace=<nome>` e (2) se outro workspace do monorepo dependesse dele internamente — hoje nada depende (`server`/`dashboard` não importam o SDK), então renomear pra algo publicável (ex: `floggy-sdk` ou `@usuario/floggy-sdk`) é trivial, sem quebrar o build local.
+O nome atual (`@repo/sdk`) é só a convenção interna do monorepo — o Turbo/npm workspaces resolvem pacotes locais pelo **caminho da pasta** (`packages/*` no `workspaces` da raiz), não pelo `"name"` do `package.json`. O nome só importa (1) pra usar `--workspace=<nome>` e (2) se outro workspace do monorepo dependesse dele internamente — depois que `FlagRule`/`SetFlagSchema` migraram pra `@repo/shared` (ver seção "Tipos e Schemas Compartilhados"), `server` não depende mais de `@repo/sdk` de jeito nenhum, então renomear o pacote pra publicação é trivial e isolado: só afeta quem realmente consome o SDK (as aplicações cliente), não o próprio monorepo.
 
 Antes de publicar de fato, falta:
 - Escolher o nome público (checar disponibilidade/escopo no npm)
@@ -698,3 +753,18 @@ Antes de publicar de fato, falta:
 **Status: 🔲 Pendente — avaliar depois que o SDK e os endpoints do server estiverem prontos**
 
 Ideia levantada: testes unitários dentro do próprio `packages/sdk` (`FlagClient`, `calculateHash`, etc.), e possivelmente testes e2e num pacote/app separado (cobrindo SDK + server + Redis juntos). Ainda não decidido onde exatamente o e2e mora nem a estrutura — só registrando a intenção pra não esquecer.
+
+---
+
+# 🐳 Docker Compose de exemplo pro usuário final (ideia registrada, não decidida)
+
+**Status: 🔲 Pendente — avaliar quando o server estiver pronto pra ser consumido por terceiros**
+
+Hoje existem dois `docker-compose*.yml` na raiz e nenhum dos dois serve como exemplo de uso pra quem for self-hostear o Floggy de verdade:
+
+- `docker-compose.yml` — só sobe o `redis`, não sobe o `server`
+- `docker-compose.vps.yml` — é a infra **deste projeto** (nginx + certbot pra TLS, imagens `ghcr.io/${REPO}/server:prod`/`:staging` publicadas por CI, ambientes staging/prod lado a lado). Não é algo que um usuário final rodaria — ele não tem (nem precisa) do nosso `REPO`/CI/nginx.
+
+Nenhum dos dois está documentado neste arquivo até agora (nem a lógica de `env_file` por serviço, nem a variável `REPO` usada pelo próprio Compose pra resolver a tag da imagem, nem o fato de que produção e staging cada um lê seu próprio `.env`/`.env.staging`).
+
+Ideia: criar um compose simples (ex: `docker-compose.example.yml` ou uma seção no README), só com `server` + `redis`, imagem do server buildada localmente (`build: .`, sem depender do `ghcr.io`/CI), e um `.env.example` ao lado listando exatamente as envs que o usuário final precisa preencher (`PORT`, `NODE_ENV`, `REDIS_URL`, `DASHBOARD_PASSWORD`, `SESSION_SECRET`) — sem nginx, certbot, staging ou qualquer coisa específica da nossa própria hospedagem.
