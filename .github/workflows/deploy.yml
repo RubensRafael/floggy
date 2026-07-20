@@ -74,7 +74,7 @@ jobs:
           host: ${{ vars.VPS_HOST }}
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          script: mkdir -p /app/floggy
+          script: mkdir -p ~/floggy
 
       - name: Copy docker-compose.yml to VPS
         uses: appleboy/scp-action@v0.1.7
@@ -83,7 +83,7 @@ jobs:
           username: ${{ vars.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: docker-compose.yml
-          target: /app/floggy
+          target: ~/floggy
           strip_components: 0
 
       - name: Deploy container
@@ -94,7 +94,7 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: REPO_LC,ENV_PRODUCTION
           script: |
-            cd /app/floggy
+            cd ~/floggy
             echo "$ENV_PRODUCTION" > .env
             echo "REPO=${{ env.REPO_LC }}" >> .env
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
