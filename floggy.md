@@ -559,7 +559,7 @@ Design importado do Claude Design (projeto "Floggy design system e painel", arqu
 
 **Correção de copy:** o popover "How it works" do tipo `group` no design original descrevia o targeting por grupo como baseado num "identificador único" do SDK, igual o `percentage` — isso está incorreto. O SDK (`FlagClient.isGroupEnabled(flagName, match)`) não calcula nada a partir de um identificador: quem chama o SDK é quem informa explicitamente a qual grupo(s) o usuário pertence via `match` (`{ group }` / `{ anyOf }` / `{ allOf }`), sem hash nem subjectId envolvido (diferente do `percentage`, que de fato usa `hash(subjectId:flagName)`). O copy em inglês foi reescrito pra refletir isso corretamente.
 
-**Página de docs do SDK (`/docs`):** o projeto do Claude Design também tinha um segundo arquivo (`Floggy-Docs.dc.html`) com uma página de documentação standalone (fora do shell logado, TOC fixo à direita com scroll-spy, toggle claro/escuro). Implementada com conteúdo real (não lorem ipsum) baseado no código atual do SDK — inclusive corrigindo outro erro do mockup original: o `GroupMatch` do design tinha o formato `{ subjectId, groups }`, que não existe no código; o tipo real é a union `{ group } | { anyOf } | { allOf }` (`packages/sdk/src/types.ts`). O nome público do pacote npm ainda não foi decidido, então os exemplos usam `@repo/sdk` com uma nota explícita de que é um placeholder.
+**Página de docs do SDK (`/docs`):** o projeto do Claude Design também tinha um segundo arquivo (`Floggy-Docs.dc.html`) com uma página de documentação standalone (fora do shell logado, TOC fixo à direita com scroll-spy, toggle claro/escuro). Implementada com conteúdo real (não lorem ipsum) baseado no código atual do SDK — inclusive corrigindo outro erro do mockup original: o `GroupMatch` do design tinha o formato `{ subjectId, groups }`, que não existe no código; o tipo real é a union `{ group } | { anyOf } | { allOf }` (`packages/sdk/src/types.ts`). Os exemplos usam `floggy-flags`, o nome público decidido pra publicação no npm (ver seção "Publicação do SDK no NPM").
 
 **Commits:** feitos com o prefixo "Dashboard UI:" — endpoints de listagem no backend, setup do frontend (Tailwind + data layer + componentes de design system), páginas principais (Login, Applications, detalhe de Application com flags, Settings, 404), e por fim a página de docs.
 
@@ -567,9 +567,9 @@ Design importado do Claude Design (projeto "Floggy design system e painel", arqu
 
 # 5. App de Demo (`apps/demo`)
 
-Vite+React+TS, workspace irmão de `apps/dashboard`/`apps/server`. É uma landing page simples (hero + link pra `/docs`) com um "Playground" no final da página que consome `@repo/sdk` **direto do browser**, contra um Floggy real (application dedicada `demo-app`, flags `default` boolean, `percentage` 60%, `groups` A/B/C/D — o visitante escolhe os próprios grupos pra ver/esconder cards, em vez de sorteado). Hospedado separado do server (Vercel), sem servidor próprio — só estático.
+Vite+React+TS, workspace irmão de `apps/dashboard`/`apps/server`. É uma landing page simples (hero + link pra `/docs`) com um "Playground" no final da página que consome `floggy-flags` **direto do browser**, contra um Floggy real (application dedicada `demo-app`, flags `default` boolean, `percentage` 60%, `groups` A/B/C/D — o visitante escolhe os próprios grupos pra ver/esconder cards, em vez de sorteado). Hospedado separado do server (Vercel), sem servidor próprio — só estático.
 
-**Bug real encontrado e corrigido:** era o primeiro consumidor do `@repo/sdk` fora do próprio monorepo em Node — o SDK compilava pra CommonJS (`tsc` + `nodenext` sem `"type": "module"`), e o Vite (ESM nativo, browser) não conseguia importar (`does not provide an export named 'FlagClient'`). Corrigido adicionando `"type": "module"` ao `packages/sdk/package.json` e extensão `.js` explícita no import relativo interno (exigida pelo `nodenext` em ESM). Nada mais no monorepo consumia o SDK como import real, então a mudança foi isolada.
+**Bug real encontrado e corrigido:** era o primeiro consumidor do SDK fora do próprio monorepo em Node — o SDK compilava pra CommonJS (`tsc` + `nodenext` sem `"type": "module"`), e o Vite (ESM nativo, browser) não conseguia importar (`does not provide an export named 'FlagClient'`). Corrigido adicionando `"type": "module"` ao `packages/sdk/package.json` e extensão `.js` explícita no import relativo interno (exigida pelo `nodenext` em ESM). Nada mais no monorepo consumia o SDK como import real, então a mudança foi isolada.
 
 **Precisa de `CORS_ORIGINS`:** como o demo roda em origem diferente do server, o server precisa liberar essa origem via `CORS_ORIGINS` (ver seção CORS abaixo/env do server) — sem isso o `fetch` de `/api/v1/flags/sync` é bloqueado silenciosamente pelo browser e o SDK fica com cache vazio (parece que "nada funciona", mas não dá erro visível óbvio).
 
@@ -784,14 +784,15 @@ Executar exatamente nesta sequência:
 
 # 📦 Publicação do SDK no NPM
 
-**Status: 🔲 Pendente — decidir quando o SDK estiver funcionalmente pronto (pós-Passo 14)**
+**Status: ✅ Pacote pronto pra publicar — falta só rodar `npm login` + `npm publish` (ação manual, exige credenciais pessoais)**
 
-O nome atual (`@repo/sdk`) é só a convenção interna do monorepo — o Turbo/npm workspaces resolvem pacotes locais pelo **caminho da pasta** (`packages/*` no `workspaces` da raiz), não pelo `"name"` do `package.json`. O nome só importa (1) pra usar `--workspace=<nome>` e (2) se outro workspace do monorepo dependesse dele internamente — depois que `FlagRule`/`SetFlagSchema` migraram pra `@repo/shared` (ver seção "Tipos e Schemas Compartilhados"), `server` não depende mais de `@repo/sdk` de jeito nenhum, então renomear o pacote pra publicação é trivial e isolado: só afeta quem realmente consome o SDK (as aplicações cliente), não o próprio monorepo.
+Nome público escolhido: **`floggy-flags`** (sem escopo — não precisa criar org no npm nem usar `--access public`). `@repo/sdk` continua sendo só o nome do workspace dentro do monorepo até o `npm install` renomear o link; o nome do pacote publicado é o que importa pra fora.
 
-Antes de publicar de fato, falta:
-- Escolher o nome público (checar disponibilidade/escopo no npm)
-- Adicionar `"files": ["dist"]` no `package.json` do SDK, pra não publicar `src/`/`tsconfig.json` junto
-- Versionamento real (sai do `0.0.0`) e um jeito de publicar (manual via `npm publish` ou workflow automatizado)
+**Correção feita antes de publicar:** o `packages/sdk/src/types.ts` importava `FlagRule` de `@repo/shared` (só como tipo, mas isso vazava pro `.d.ts` gerado). Pra alguém de fora do monorepo, `@repo/shared` não existe — `npm install` não teria como resolver essa referência. Corrigido duplicando a definição de `FlagRule` direto dentro de `packages/sdk/src/types.ts` (3 campos, baixo risco de desatualizar) e removendo `@repo/shared` das `dependencies` do SDK. O SDK publicado é 100% autocontido, zero dependências de runtime.
+
+Feito: `"files": ["dist"]`, versão `0.1.0`, `LICENSE` (MIT) e `README.md` em `packages/sdk/`, `description`/`keywords` no `package.json`.
+
+Falta (manual, só o dono do pacote consegue fazer): `npm login`, depois `npm run build && npm publish` de dentro de `packages/sdk/`.
 
 ---
 

@@ -1,5 +1,3 @@
-import type { FlagRule } from '@repo/shared';
-
 export interface SdkConfig {
   serverUrl: string;
   secretKey: string;
@@ -9,4 +7,8 @@ export interface SdkConfig {
 
 export type GroupMatch = { group: string } | { anyOf: string[] } | { allOf: string[] };
 
-export type { FlagRule };
+export interface FlagRule {
+  type: 'boolean' | 'percentage' | 'group';
+  value: boolean | number | string[];
+  enabled: boolean;
+}
