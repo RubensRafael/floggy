@@ -4,11 +4,11 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { appEnv } from '../../config/env';
 import { AuthService } from './auth.service';
 import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from './auth.constants';
 
@@ -22,6 +22,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(
     @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): { ok: true } {
     const { password } = LoginSchema.parse(body);
@@ -29,7 +30,10 @@ export class AuthController {
     res.cookie(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: appEnv.isDeploy,
+      // Reflects the real client connection (via trust proxy + X-Forwarded-Proto
+      // once behind a reverse proxy) instead of hardcoding it to NODE_ENV, since
+      // a `secure` cookie is silently dropped by the browser over plain HTTP.
+      secure: req.secure,
       maxAge: SESSION_TTL_MS,
     });
     return { ok: true };

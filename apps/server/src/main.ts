@@ -9,6 +9,11 @@ async function bootstrap() {
     console.log(`API running at http://localhost:${appEnv.PORT}`);
   }
   const app = await NestFactory.create(AppModule);
+  // Trust X-Forwarded-Proto from a reverse proxy, so req.secure reflects the
+  // original client connection (HTTP vs HTTPS) even when Nest itself only
+  // ever sees plain HTTP from the proxy.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.useGlobalFilters(new ZodErrorFilter());
   app.useGlobalFilters(new AllExceptionsFilter());
   await app.listen(appEnv.PORT);

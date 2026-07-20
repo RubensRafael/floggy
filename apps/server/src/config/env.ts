@@ -12,7 +12,6 @@ export const EnvSchema = z
     ...env,
     isDevelopment: env.NODE_ENV === 'development',
     isTesting: env.NODE_ENV === 'test',
-    isDeploy: env.NODE_ENV === 'production',
   }));
 
 export type AppEnv = z.infer<typeof EnvSchema>;
