@@ -1,0 +1,13 @@
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: fsr-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - fsr_redis:/data
+
+volumes:
+  fsr_redis:
