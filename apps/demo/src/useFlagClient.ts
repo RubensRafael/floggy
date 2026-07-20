@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FlagClient } from "@repo/sdk";
+import { FlagClient } from "floggy-flags";
 
 const SUBJECT_ID_KEY = "floggy-demo-subject-id";
 

@@ -1,6 +1,8 @@
 {
-  "name": "@repo/sdk",
-  "version": "0.0.0",
+  "name": "floggy-flags",
+  "version": "0.1.0",
+  "description": "Client SDK for Floggy, a self-hosted feature-flag server.",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,13 +12,12 @@
       "types": "./dist/index.d.ts"
     }
   },
+  "files": ["dist"],
+  "keywords": ["feature-flags", "feature-toggle", "self-hosted"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
     "type:check": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@repo/shared": "*"
   },
   "devDependencies": {
     "typescript": "^5",

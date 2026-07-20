@@ -208,17 +208,9 @@ SESSION_SECRET=replace-with-a-long-random-string
           </SubSection>
 
           <Section id="installation" title="Installation" theme={theme}>
-            <p>
-              Install the SDK with your package manager of choice
-              <em style={{ color: theme.muted }}>
-                {' '}
-                (the public package name is still being finalized — this is a
-                placeholder)
-              </em>
-              :
-            </p>
+            <p>Install the SDK with your package manager of choice:</p>
             <CodeBlock
-              code="npm install @repo/sdk"
+              code="npm install floggy-flags"
               bg={theme.codeBg}
               border={theme.codeBorder}
               color={theme.codeText}
@@ -235,7 +227,7 @@ SESSION_SECRET=replace-with-a-long-random-string
               bg={theme.codeBg}
               border={theme.codeBorder}
               color={theme.codeText}
-              code={`import { FlagClient } from '@repo/sdk';
+              code={`import { FlagClient } from 'floggy-flags';
 
 const client = new FlagClient({
   serverUrl: 'https://floggy.yourcompany.dev',
