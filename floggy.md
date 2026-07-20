@@ -113,7 +113,8 @@ rubensrafael-fullstack-repo/
 │   │       └── modules/
 │   │           ├── redis/
 │   │           └── flags/
-│   └── dashboard/        # movido de apps/server/dashboard, ver nota abaixo
+│   ├── dashboard/        # movido de apps/server/dashboard, ver nota abaixo
+│   └── demo/             # landing + playground usando o SDK, ver seção "App de demo"
 │
 └── packages/
     ├── shared/
@@ -561,6 +562,18 @@ Design importado do Claude Design (projeto "Floggy design system e painel", arqu
 **Página de docs do SDK (`/docs`):** o projeto do Claude Design também tinha um segundo arquivo (`Floggy-Docs.dc.html`) com uma página de documentação standalone (fora do shell logado, TOC fixo à direita com scroll-spy, toggle claro/escuro). Implementada com conteúdo real (não lorem ipsum) baseado no código atual do SDK — inclusive corrigindo outro erro do mockup original: o `GroupMatch` do design tinha o formato `{ subjectId, groups }`, que não existe no código; o tipo real é a union `{ group } | { anyOf } | { allOf }` (`packages/sdk/src/types.ts`). O nome público do pacote npm ainda não foi decidido, então os exemplos usam `@repo/sdk` com uma nota explícita de que é um placeholder.
 
 **Commits:** feitos com o prefixo "Dashboard UI:" — endpoints de listagem no backend, setup do frontend (Tailwind + data layer + componentes de design system), páginas principais (Login, Applications, detalhe de Application com flags, Settings, 404), e por fim a página de docs.
+
+---
+
+# 5. App de Demo (`apps/demo`)
+
+Vite+React+TS, workspace irmão de `apps/dashboard`/`apps/server`. É uma landing page simples (hero + link pra `/docs`) com um "Playground" no final da página que consome `@repo/sdk` **direto do browser**, contra um Floggy real (application dedicada `demo-app`, flags `default` boolean, `percentage` 60%, `groups` A/B/C/D — o visitante escolhe os próprios grupos pra ver/esconder cards, em vez de sorteado). Hospedado separado do server (Vercel), sem servidor próprio — só estático.
+
+**Bug real encontrado e corrigido:** era o primeiro consumidor do `@repo/sdk` fora do próprio monorepo em Node — o SDK compilava pra CommonJS (`tsc` + `nodenext` sem `"type": "module"`), e o Vite (ESM nativo, browser) não conseguia importar (`does not provide an export named 'FlagClient'`). Corrigido adicionando `"type": "module"` ao `packages/sdk/package.json` e extensão `.js` explícita no import relativo interno (exigida pelo `nodenext` em ESM). Nada mais no monorepo consumia o SDK como import real, então a mudança foi isolada.
+
+**Precisa de `CORS_ORIGINS`:** como o demo roda em origem diferente do server, o server precisa liberar essa origem via `CORS_ORIGINS` (ver seção CORS abaixo/env do server) — sem isso o `fetch` de `/api/v1/flags/sync` é bloqueado silenciosamente pelo browser e o SDK fica com cache vazio (parece que "nada funciona", mas não dá erro visível óbvio).
+
+**Dev:** porta fixada em `5174` (`vite.config.ts`) pra não colidir com o dashboard, que usa a porta padrão do Vite (`5173`).
 
 ---
 
