@@ -66,7 +66,7 @@ function Hero() {
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-ink-muted">
         Floggy is a self-hosted feature-flag server — Redis-backed, with a tiny
-        client SDK and a dashboard included. No SaaS bill, no vendor lock-in.
+        client SDK and a dashboard included.
       </p>
       <a
         href={DOCS_URL}
