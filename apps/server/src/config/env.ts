@@ -7,11 +7,19 @@ export const EnvSchema = z
     REDIS_URL: z.string().min(1),
     DASHBOARD_PASSWORD: z.string().min(1),
     SESSION_SECRET: z.string().min(16),
+    // Comma-separated list of allowed origins. Unset = CORS stays disabled
+    // (default: blocked, same-origin only).
+    CORS_ORIGINS: z.string().optional(),
   })
   .transform((env) => ({
     ...env,
     isDevelopment: env.NODE_ENV === 'development',
     isTesting: env.NODE_ENV === 'test',
+    corsOrigins: env.CORS_ORIGINS
+      ? env.CORS_ORIGINS.split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean)
+      : [],
   }));
 
 export type AppEnv = z.infer<typeof EnvSchema>;

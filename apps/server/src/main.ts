@@ -14,6 +14,9 @@ async function bootstrap() {
   // ever sees plain HTTP from the proxy.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  if (appEnv.corsOrigins.length > 0) {
+    app.enableCors({ origin: appEnv.corsOrigins, credentials: true });
+  }
   app.useGlobalFilters(new ZodErrorFilter());
   app.useGlobalFilters(new AllExceptionsFilter());
   await app.listen(appEnv.PORT);
