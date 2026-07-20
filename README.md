@@ -21,10 +21,10 @@ apps/
   dashboard/           # React + Vite SPA, builds into apps/server/public
 packages/
   shared/              # Zod schemas + shared helpers, @repo/shared
-.github/workflows/    # ci.yml, deploy.yml (VPS), promote.yml
+.github/workflows/    # ci.yml, deploy.yml (VPS)
 Dockerfile.server      # Server production image
-docker-compose.yml     # local Redis
-docker-compose.vps.yml # production containers (server + redis + nginx)
+docker-compose.yml     # runs the app: pulls the published server image + Redis
+docker-compose.dev.yml # local Redis only, for `npm run dev` / CI
 ```
 
 ## Conventions
@@ -37,10 +37,10 @@ docker-compose.vps.yml # production containers (server + redis + nginx)
 
 ```bash
 npm install
-docker compose up -d                 # Redis
+docker compose -f docker-compose.dev.yml up -d   # Redis
 cp apps/server/.env.example apps/server/.env
-npm run build --workspace=dashboard  # produces apps/server/public/
-npm run dev                          # server + dashboard in watch mode
+npm run build --workspace=dashboard              # produces apps/server/public/
+npm run dev                                      # server + dashboard in watch mode
 ```
 
 The server serves whatever is in `apps/server/public/` at `/` — if that folder doesn't exist yet (fresh clone, dashboard not built), `/` just 404s; `/health` and other API routes are unaffected.
@@ -57,4 +57,5 @@ npm run ci:local       # build + type-check + lint + format + unit — run befor
 
 ## Deploy
 
-- **Server** → GitHub Actions (`deploy.yml`) builds a Docker image, pushes to GHCR, and rolls it out on the VPS over SSH. `main` → staging, `production` branch → production. Use `promote.yml` to fast-forward `production` to `main`.
+- **Server** → GitHub Actions (`deploy.yml`) builds a Docker image on every push to `main`, pushes it to GHCR (`ghcr.io/<repo>/server:latest`), and rolls it out on the VPS over SSH by pulling that image via `docker-compose.yml`.
+- Self-hosting: `docker-compose.yml` only references a published image (no local build) and takes config via `.env` (see `.env.example`) — so the exact same file runs the app locally (`docker compose up -d`, once `.env` is filled in and the image has been published at least once) or on any VPS with Docker installed. TLS/reverse-proxy is not part of this repo — put one in front if you expose it publicly.

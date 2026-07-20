@@ -2,115 +2,25 @@ name: Deploy Server to VPS
 
 on:
   push:
-    branches: [main, production]
+    branches: [main]
     paths:
       - "apps/server/**"
+      - "apps/dashboard/**"
       - "packages/**"
       - "Dockerfile.server"
-      - "docker-compose.vps.yml"
-      - "nginx/**"
+      - "docker-compose.yml"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
-    inputs:
-      environment:
-        description: "Environment to deploy"
-        required: true
-        default: "staging"
-        type: choice
-        options:
-          - staging
-          - production
 
 concurrency:
-  group: vps-deploy-${{ github.event.inputs.environment || github.ref_name }}
+  group: vps-deploy
   cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  # ── Staging ────────────────────────────────────────────────────────────────
-  deploy-staging:
-    if: |
-      github.ref == 'refs/heads/main' ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging')
-    runs-on: ubuntu-latest
-    environment: staging
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Set lowercase repo name
-        run: echo "REPO_LC=${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
-
-      - name: Validate environment variables (staging)
-        env:
-          ENV_STAGING: ${{ vars.ENV_STAGING }}
-        run: |
-          if [ -z "$ENV_STAGING" ]; then
-            echo "::error::vars.ENV_STAGING is not set in the staging GitHub environment"
-            exit 1
-          fi
-          echo "$ENV_STAGING" > apps/server/.env
-          npm ci --workspace=apps/server --include-workspace-root
-          npm run check-env --workspace apps/server
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push server (staging)
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./Dockerfile.server
-          push: true
-          tags: ghcr.io/${{ env.REPO_LC }}/server:staging
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Deploy staging container
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ vars.VPS_HOST }}
-          username: ${{ vars.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          envs: REPO_LC,ENV_STAGING
-          script: |
-            cd /app/fullstack-repo
-            if [ ! -d ".git" ]; then
-              git clone https://${{ secrets.GH_PAT }}@github.com/${{ github.repository }} .
-            fi
-            git remote set-url origin https://${{ secrets.GH_PAT }}@github.com/${{ github.repository }}
-            git fetch origin main
-            git reset --hard origin/main
-            mkdir -p nginx certbot/conf certbot/www
-            echo "$ENV_STAGING" > .env.staging
-            touch .env
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull server-staging
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate server-staging nginx
-            docker image prune -f
-        env:
-          ENV_STAGING: ${{ vars.ENV_STAGING }}
-
-  # ── Production ─────────────────────────────────────────────────────────────
-  deploy-production:
-    if: |
-      github.ref == 'refs/heads/production' ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production')
+  deploy:
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -120,13 +30,11 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          ref: production
 
       - name: Set lowercase repo name
         run: echo "REPO_LC=${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
 
-      - name: Validate environment variables (production)
+      - name: Validate environment variables
         env:
           ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}
         run: |
@@ -148,17 +56,37 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push server (production)
+      - name: Build and push server
         uses: docker/build-push-action@v5
         with:
           context: .
           file: ./Dockerfile.server
           push: true
-          tags: ghcr.io/${{ env.REPO_LC }}/server:prod
+          tags: |
+            ghcr.io/${{ env.REPO_LC }}/server:latest
+            ghcr.io/${{ env.REPO_LC }}/server:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy production container
+      - name: Ensure deploy directory exists on VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ vars.VPS_HOST }}
+          username: ${{ vars.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: mkdir -p /app/floggy
+
+      - name: Copy docker-compose.yml to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ vars.VPS_HOST }}
+          username: ${{ vars.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: docker-compose.yml
+          target: /app/floggy
+          strip_components: 0
+
+      - name: Deploy container
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ vars.VPS_HOST }}
@@ -166,18 +94,12 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: REPO_LC,ENV_PRODUCTION
           script: |
-            cd /app/fullstack-repo
-            if [ ! -d ".git" ]; then
-              git clone https://${{ secrets.GH_PAT }}@github.com/${{ github.repository }} .
-            fi
-            git remote set-url origin https://${{ secrets.GH_PAT }}@github.com/${{ github.repository }}
-            git fetch origin production
-            git reset --hard origin/production
-            mkdir -p nginx certbot/conf certbot/www
+            cd /app/floggy
             echo "$ENV_PRODUCTION" > .env
+            echo "REPO=${{ env.REPO_LC }}" >> .env
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml pull server
-            REPO=${{ env.REPO_LC }} docker compose -f docker-compose.vps.yml up -d --no-deps --force-recreate server nginx
+            docker compose pull server
+            docker compose up -d --force-recreate server redis
             docker image prune -f
         env:
           ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}

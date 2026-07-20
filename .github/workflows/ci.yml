@@ -34,7 +34,7 @@ jobs:
         run: cp apps/server/.env.example apps/server/.env
 
       - name: Start Docker Compose
-        run: docker compose up -d
+        run: docker compose -f docker-compose.dev.yml up -d
 
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
