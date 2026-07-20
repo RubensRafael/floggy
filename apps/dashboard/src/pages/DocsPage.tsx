@@ -29,6 +29,8 @@ const LIGHT = {
 
 const SECTIONS = [
   { id: 'introduction', label: 'Introduction', indent: 0 },
+  { id: 'self-hosting', label: 'Self-hosting', indent: 0 },
+  { id: 'env-vars', label: 'Environment variables', indent: 14 },
   { id: 'installation', label: 'Installation', indent: 0 },
   { id: 'quickstart', label: 'Quick start', indent: 0 },
   { id: 'configuration', label: 'Configuration', indent: 0 },
@@ -112,6 +114,98 @@ export function DocsPage() {
               API to evaluate flags at runtime.
             </p>
           </Section>
+
+          <Section id="self-hosting" title="Self-hosting" theme={theme}>
+            <p>
+              Floggy ships as a single Docker image (server + dashboard), backed
+              by Redis for storage. The fastest way to run it — locally or on a
+              VPS — is with Docker Compose: save the following as{' '}
+              <code>docker-compose.yml</code>.
+            </p>
+            <CodeBlock
+              bg={theme.codeBg}
+              border={theme.codeBorder}
+              color={theme.codeText}
+              code={`services:
+  server:
+    image: ghcr.io/rubensrafael/floggy/server:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:3001"
+    depends_on:
+      redis:
+        condition: service_started
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - floggy_redis:/data
+
+volumes:
+  floggy_redis:`}
+            />
+            <p>
+              Then create a <code>.env</code> file next to it (see{' '}
+              <a href="#env-vars" style={{ color: theme.primary }}>
+                Environment variables
+              </a>{' '}
+              below) and start everything:
+            </p>
+            <CodeBlock
+              bg={theme.codeBg}
+              border={theme.codeBorder}
+              color={theme.codeText}
+              code="docker compose up -d"
+            />
+            <p>
+              The dashboard and API are both served on port 80 by default. Log
+              in with <code>DASHBOARD_PASSWORD</code>, create an application,
+              and use its generated <code>secretKey</code> with the SDK (see{' '}
+              <a href="#quickstart" style={{ color: theme.primary }}>
+                Quick start
+              </a>{' '}
+              below).
+            </p>
+          </Section>
+
+          <SubSection id="env-vars" title="Environment variables" theme={theme}>
+            <p>
+              All variables go in the <code>.env</code> file referenced by{' '}
+              <code>docker-compose.yml</code>.
+            </p>
+            <CodeBlock
+              bg={theme.codeBg}
+              border={theme.codeBorder}
+              color={theme.codeText}
+              code={`# Which image to pull. Only override if you're running a fork.
+REPO=rubensrafael/floggy
+TAG=latest
+
+# Port the app listens on inside the container. It's always exposed on
+# host port 80 (see docker-compose.yml) — this doesn't need to change.
+PORT=3001
+
+NODE_ENV=production
+
+# Redis lives in the same compose network, reachable by its service name.
+REDIS_URL=redis://redis:6379
+
+# Password to log into the dashboard.
+DASHBOARD_PASSWORD=change-me
+
+# Long random string used to sign session cookies.
+SESSION_SECRET=replace-with-a-long-random-string
+
+# Optional. Comma-separated list of origins allowed to make cross-origin
+# requests (e.g. a separately-hosted app using the SDK from the browser).
+# Unset = CORS stays disabled (default: blocked, same-origin only).
+# CORS_ORIGINS=https://demo.yourcompany.dev`}
+            />
+          </SubSection>
 
           <Section id="installation" title="Installation" theme={theme}>
             <p>
