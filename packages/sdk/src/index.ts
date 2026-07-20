@@ -1,4 +1,4 @@
-import { SdkConfig, FlagRule, GroupMatch } from './types';
+import { SdkConfig, FlagRule, GroupMatch } from './types.js';
 
 export class FlagClient {
   private config: SdkConfig;
