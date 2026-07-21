@@ -114,7 +114,7 @@ rubensrafael-fullstack-repo/
 │   │           ├── redis/
 │   │           └── flags/
 │   ├── dashboard/        # movido de apps/server/dashboard, ver nota abaixo
-│   └── demo/             # landing + playground usando o SDK, ver seção "App de demo"
+│   └── demo/             # landing + playground, fora do workspaces, ver seção "Landing Page"
 │
 └── packages/
     ├── shared/
@@ -565,15 +565,19 @@ Design importado do Claude Design (projeto "Floggy design system e painel", arqu
 
 ---
 
-# 5. App de Demo (`apps/demo`)
+# 5. Landing Page (`apps/demo`)
 
-Vite+React+TS, workspace irmão de `apps/dashboard`/`apps/server`. É uma landing page simples (hero + link pra `/docs`) com um "Playground" no final da página que consome `floggy-flags` **direto do browser**, contra um Floggy real (application dedicada `demo-app`, flags `default` boolean, `percentage` 60%, `groups` A/B/C/D — o visitante escolhe os próprios grupos pra ver/esconder cards, em vez de sorteado). Hospedado separado do server (Vercel), sem servidor próprio — só estático.
+Vite+React+TS. É uma landing page simples (hero + link pra `/docs`) com um "Playground" no final da página que consome `floggy-flags` **direto do browser**, contra um Floggy real (application dedicada `demo-app`, flags `default` boolean, `percentage` 60%, `groups` A/B/C/D — o visitante escolhe os próprios grupos pra ver/esconder cards, em vez de sorteado). Hospedada em `demo.floggy.uk` (Vercel), sem servidor próprio — só estático. Pasta continua se chamando `apps/demo` (nome interno, não afeta nada externo).
 
-**Bug real encontrado e corrigido:** era o primeiro consumidor do SDK fora do próprio monorepo em Node — o SDK compilava pra CommonJS (`tsc` + `nodenext` sem `"type": "module"`), e o Vite (ESM nativo, browser) não conseguia importar (`does not provide an export named 'FlagClient'`). Corrigido adicionando `"type": "module"` ao `packages/sdk/package.json` e extensão `.js` explícita no import relativo interno (exigida pelo `nodenext` em ESM). Nada mais no monorepo consumia o SDK como import real, então a mudança foi isolada.
+**Fora do npm workspaces, de propósito:** depois que `floggy-flags` foi publicado no npm, essa app deixou de ser workspace do monorepo (`package.json` raiz, campo `workspaces`) e virou um projeto standalone, com `package-lock.json` próprio. Antes disso, mesmo declarando `"floggy-flags"` como dependência, o npm sempre preferia o link local (`packages/sdk`) em vez de baixar o pacote publicado — não tem como isso coexistir com workspaces. Agora ela instala `floggy-flags@^0.1.0` de verdade do registry, igual qualquer consumidor externo — é o próprio dogfooding do pacote publicado. Efeito colateral: `turbo run build`/`lint`/etc na raiz não cobrem mais essa pasta (ela não é workspace); rodar `npm run build`/`lint`/`type:check` de dentro de `apps/demo/` diretamente.
 
-**Precisa de `CORS_ORIGINS`:** como o demo roda em origem diferente do server, o server precisa liberar essa origem via `CORS_ORIGINS` (ver seção CORS abaixo/env do server) — sem isso o `fetch` de `/api/v1/flags/sync` é bloqueado silenciosamente pelo browser e o SDK fica com cache vazio (parece que "nada funciona", mas não dá erro visível óbvio).
+**Bug real encontrado e corrigido (antes da publicação):** era o primeiro consumidor do SDK fora do próprio monorepo em Node — o SDK compilava pra CommonJS (`tsc` + `nodenext` sem `"type": "module"`), e o Vite (ESM nativo, browser) não conseguia importar (`does not provide an export named 'FlagClient'`). Corrigido adicionando `"type": "module"` ao `packages/sdk/package.json` e extensão `.js` explícita no import relativo interno (exigida pelo `nodenext` em ESM).
+
+**Precisa de `CORS_ORIGINS`:** como a landing roda em origem diferente do server, o server precisa liberar essa origem via `CORS_ORIGINS` (ver seção CORS abaixo/env do server) — sem isso o `fetch` de `/api/v1/flags/sync` é bloqueado silenciosamente pelo browser e o SDK fica com cache vazio (parece que "nada funciona", mas não dá erro visível óbvio).
 
 **Dev:** porta fixada em `5174` (`vite.config.ts`) pra não colidir com o dashboard, que usa a porta padrão do Vite (`5173`).
+
+**Vercel:** como não é mais workspace do turbo, o build simplificou — Root Directory = `apps/demo`, Install/Build Command = padrão (`npm install` / `npm run build`), Output Directory = `dist`. Não precisa mais do truque `cd ../.. && turbo run build --filter=demo`.
 
 ---
 
