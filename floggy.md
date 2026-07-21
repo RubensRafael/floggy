@@ -788,15 +788,17 @@ Executar exatamente nesta sequência:
 
 # 📦 Publicação do SDK no NPM
 
-**Status: ✅ Pacote pronto pra publicar — falta só rodar `npm login` + `npm publish` (ação manual, exige credenciais pessoais)**
+**Status: ✅ Publicado — [`floggy-flags@0.1.0`](https://www.npmjs.com/package/floggy-flags) no registry público.**
 
-Nome público escolhido: **`floggy-flags`** (sem escopo — não precisa criar org no npm nem usar `--access public`). `@repo/sdk` continua sendo só o nome do workspace dentro do monorepo até o `npm install` renomear o link; o nome do pacote publicado é o que importa pra fora.
+Nome público escolhido: **`floggy-flags`** (sem escopo — não precisou criar org no npm nem usar `--access public`). O `package.json` do pacote já usa esse nome diretamente (não é mais `@repo/sdk` em lugar nenhum do código — essa era só a convenção antiga, interna, de antes da publicação). `apps/demo` foi tirado do `workspaces` do monorepo justamente pra consumir esse pacote de verdade do registry, em vez do link local (ver seção "Landing Page").
+
+**Publicar via WSL:** `npm login` abre um fluxo web que não tem como abrir browser sozinho no WSL — usar `export BROWSER=explorer.exe` antes (abre no navegador do Windows) ou gerar um token "Automation" em npmjs.com → Access Tokens e rodar `npm config set //registry.npmjs.org/:_authToken=<token>` (bypassa o fluxo web, funciona mesmo com 2FA). `npm publish` numa conta com 2FA também pode pedir uma confirmação via link no browser da mesma forma — mesmo truque do `BROWSER`.
 
 **Correção feita antes de publicar:** o `packages/sdk/src/types.ts` importava `FlagRule` de `@repo/shared` (só como tipo, mas isso vazava pro `.d.ts` gerado). Pra alguém de fora do monorepo, `@repo/shared` não existe — `npm install` não teria como resolver essa referência. Corrigido duplicando a definição de `FlagRule` direto dentro de `packages/sdk/src/types.ts` (3 campos, baixo risco de desatualizar) e removendo `@repo/shared` das `dependencies` do SDK. O SDK publicado é 100% autocontido, zero dependências de runtime.
 
 Feito: `"files": ["dist"]`, versão `0.1.0`, `LICENSE` (MIT) e `README.md` em `packages/sdk/`, `description`/`keywords` no `package.json`.
 
-Falta (manual, só o dono do pacote consegue fazer): `npm login`, depois `npm run build && npm publish` de dentro de `packages/sdk/`.
+Próxima versão: bump manual (`npm version patch`/`minor`/`major` de dentro de `packages/sdk/`) + `npm publish` de novo — cada publish precisa de um número de versão novo, não dá pra sobrescrever uma versão já publicada.
 
 ---
 

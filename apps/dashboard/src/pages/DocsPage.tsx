@@ -231,7 +231,7 @@ SESSION_SECRET=replace-with-a-long-random-string
 
 const client = new FlagClient({
   serverUrl: 'https://floggy.yourcompany.dev',
-  secretKey: 'flg_sk_xxxxxxxxxxxx',
+  secretKey: '9f2b1c...c3a7', // 64-char hex string, generated when you create the application
   applicationId: 'my-web-app',
 });
 
