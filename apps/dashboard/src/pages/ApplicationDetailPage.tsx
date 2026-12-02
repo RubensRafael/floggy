@@ -90,12 +90,17 @@ export function ApplicationDetailPage() {
           {flags.map(([flagName, rule]) => (
             <div
               key={flagName}
-              className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-md border border-card-border bg-card p-4 sm:grid-cols-[1fr_110px_100px_60px_40px]"
+              className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-md border border-card-border bg-card p-4 sm:grid-cols-[1fr_110px_160px_60px_40px]"
             >
               <div className="text-sm font-semibold">{flagName}</div>
               <FlagTypeBadge type={rule.type} />
               <div className="hidden text-sm text-ink-muted sm:block">
                 {valueSummary(rule)}
+                {!rule.enabled && (
+                  <span className="ml-1.5 text-xs font-semibold">
+                    · Disabled
+                  </span>
+                )}
               </div>
               <Toggle
                 checked={rule.enabled}
