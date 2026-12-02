@@ -1,0 +1,11 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "\\.spec\\.ts$",
+  "preset": "ts-jest",
+  "coverageProvider": "v8",
+  "collectCoverageFrom": ["src/**/*.ts", "!src/main.ts"],
+  "coverageReporters": ["text-summary"],
+  "coverageDirectory": "<rootDir>/coverage"
+}
