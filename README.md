@@ -1,6 +1,8 @@
-# fullstack-repo
+# Floggy
 
-Self-hosted Feature Flags system: a unified **NestJS** server (API + dashboard) backed by **Redis**, plus a zero-dependency **TypeScript SDK** for consuming apps.
+Self-hosted Feature Flags system: a unified **NestJS** server (API + dashboard) backed by **Redis**, plus a zero-dependency **TypeScript SDK** (`floggy-flags`) for consuming apps.
+
+Docs: [floggy.uk/docs](https://floggy.uk/docs) · Live demo: [demo.floggy.uk](https://demo.floggy.uk)
 
 ## Stack
 

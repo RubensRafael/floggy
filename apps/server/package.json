@@ -14,7 +14,8 @@
     "type:check": "tsc --noEmit",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "lint:fix": "eslint \"{src,test}/**/*.ts\" --fix",
-    "test:backend": "jest --config ./test/jest-e2e.json --forceExit --passWithNoTests"
+    "test:backend": "jest --config ./test/jest-e2e.json --forceExit --passWithNoTests",
+    "test:unit": "jest --config ./test/jest-unit.json"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
