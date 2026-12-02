@@ -542,7 +542,7 @@ export default defineConfig({
 
 ## UI do Dashboard (Passo 15)
 
-Design importado do Claude Design (projeto "Floggy design system e painel", arquivo `Floggy.dc.html`) via MCP `claude_design`/`DesignSync` — tema escuro, mascote sapo, verde como cor de marca. Todo o copy da UI é em inglês (só este arquivo `floggy.md` e o histórico de commits seguem em português/inglês conforme a convenção do projeto).
+Design importado do Claude Design (projeto "Floggy design system e painel", arquivo `Floggy.dc.html`) via MCP `claude_design`/`DesignSync` — tema escuro, mascote sapo, verde como cor de marca. Todo o copy da UI é em inglês (só este arquivo `docs/PLAN-floggy.md` e o histórico de commits seguem em português/inglês conforme a convenção do projeto).
 
 **Stack de UI:**
 - Tailwind CSS v4 (`@tailwindcss/vite`), tokens de tema (cores, radius, fonte) definidos globalmente via `@theme` em `src/index.css` — sem light mode, o tema é fixo (dark) igual ao design importado.
