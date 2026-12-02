@@ -76,10 +76,10 @@ Repo → Settings → Environments → `production` (cria se não existir):
 
 | Nome | Tipo | Valor |
 |---|---|---|
-| `VPS_HOST` | Variable | IP externo da VPS |
-| `VPS_USER` | Variable | usuário SSH (saída do `whoami` do passo 4) |
+| `VPS_HOST` | Secret | IP externo da VPS |
+| `VPS_USER` | Secret | usuário SSH (saída do `whoami` do passo 4) |
 | `VPS_SSH_KEY` | Secret | conteúdo do arquivo `floggy_deploy_key` (a **privada**) |
-| `ENV_PRODUCTION` | Variable | conteúdo completo do `.env` real da VPS (ver abaixo) |
+| `ENV_PRODUCTION` | Secret | conteúdo completo do `.env` real da VPS (ver abaixo) |
 
 `ENV_PRODUCTION` — mesmo formato do `.env.example` da raiz, com valores reais:
 
