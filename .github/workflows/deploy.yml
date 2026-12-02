@@ -36,10 +36,10 @@ jobs:
 
       - name: Validate environment variables
         env:
-          ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
         run: |
           if [ -z "$ENV_PRODUCTION" ]; then
-            echo "::error::vars.ENV_PRODUCTION is not set in the production GitHub environment"
+            echo "::error::secrets.ENV_PRODUCTION is not set in the production GitHub environment"
             exit 1
           fi
           echo "$ENV_PRODUCTION" > apps/server/.env
@@ -71,16 +71,16 @@ jobs:
       - name: Ensure deploy directory exists on VPS
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ vars.VPS_HOST }}
-          username: ${{ vars.VPS_USER }}
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: mkdir -p ~/floggy
 
       - name: Copy docker-compose.yml to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ vars.VPS_HOST }}
-          username: ${{ vars.VPS_USER }}
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: docker-compose.yml
           target: ~/floggy
@@ -89,8 +89,8 @@ jobs:
       - name: Deploy container
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ vars.VPS_HOST }}
-          username: ${{ vars.VPS_USER }}
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: REPO_LC,ENV_PRODUCTION
           script: |
@@ -102,4 +102,4 @@ jobs:
             docker compose up -d --force-recreate server redis
             docker image prune -f
         env:
-          ENV_PRODUCTION: ${{ vars.ENV_PRODUCTION }}
+          ENV_PRODUCTION: ${{ secrets.ENV_PRODUCTION }}
